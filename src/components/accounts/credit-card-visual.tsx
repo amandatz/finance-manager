@@ -2,12 +2,29 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/accounts/format";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { CreditCardColorValue } from "@/types/accounts";
+
+/**
+ * Maps the numeric `CreditCard.color` enum value to the token suffix
+ * (`--gradient-credit-card-{slug}`). Tailwind can't statically see a
+ * runtime-built class name, so the gradient/foreground are applied via
+ * inline `style`, not `className`, for this one dynamic piece.
+ */
+const COLOR_SLUGS: Record<CreditCardColorValue, string> = {
+  0: "graphite",
+  1: "violet",
+  2: "teal",
+  3: "sapphire",
+  4: "emerald",
+  5: "rose",
+};
 
 export interface CreditCardVisualProps {
   brand: string | null;
   creditLimit: number | null;
   paymentDueDay: number | null;
   settlementAccountName: string | null;
+  color?: CreditCardColorValue;
   actions?: ReactNode;
   className?: string;
 }
@@ -17,13 +34,21 @@ export function CreditCardVisual({
   creditLimit,
   paymentDueDay,
   settlementAccountName,
+  color = 0,
   actions,
   className,
 }: CreditCardVisualProps) {
+  const slug = COLOR_SLUGS[color] ?? "graphite";
+
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <div
-        className="relative aspect-[1.6/1] overflow-hidden rounded-card bg-[image:var(--gradient-credit-card)] p-4 text-[var(--gradient-credit-card-foreground)] sm:p-5"
+        data-testid="credit-card-visual"
+        className="relative aspect-[1.6/1] overflow-hidden rounded-card p-4 sm:p-5"
+        style={{
+          backgroundImage: `var(--gradient-credit-card-${slug})`,
+          color: `var(--gradient-credit-card-${slug}-foreground)`,
+        }}
       >
         <div
           aria-hidden="true"

@@ -41,6 +41,31 @@
   --clay-500: #c08064;
   --clay-700: #8a543c;
 
+  /* ---- card-violet: credit card color option "Violet" (task 026) ---- */
+  --card-violet-500: #7c5cd6;
+  --card-violet-700: #4a35a8; /* dark-mode stop, one step darker than 500 */
+  --card-violet-800: #2e1f63;
+
+  /* ---- card-teal: credit card color option "Teal" (task 026) ---- */
+  --card-teal-500: #1f9a8f;
+  --card-teal-700: #166e66;
+  --card-teal-800: #0d3f3a;
+
+  /* ---- card-sapphire: credit card color option "Sapphire" (task 026) ---- */
+  --card-sapphire-500: #3161c9;
+  --card-sapphire-700: #204590;
+  --card-sapphire-800: #132a56;
+
+  /* ---- card-emerald: credit card color option "Emerald" (task 026) ---- */
+  --card-emerald-500: #1f8a5c;
+  --card-emerald-700: #156643;
+  --card-emerald-800: #0e3a28;
+
+  /* ---- card-rose: credit card color option "Rose" (task 026) ---- */
+  --card-rose-500: #c23f72;
+  --card-rose-700: #8c2d53;
+  --card-rose-800: #5c1a35;
+
   /* ---- status: text-only (never backgrounds) ---- */
   --status-success-text: #15803d;
   --status-danger-text: #b91c1c;

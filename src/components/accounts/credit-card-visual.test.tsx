@@ -39,6 +39,22 @@ describe("CreditCardVisual", () => {
     expect(maskedNumber).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("applies the Graphite gradient by default", () => {
+    render(<CreditCardVisual brand="Visa" creditLimit={5000} paymentDueDay={10} settlementAccountName={null} />);
+
+    const visual = screen.getByTestId("credit-card-visual");
+    expect(visual.style.backgroundImage).toBe("var(--gradient-credit-card-graphite)");
+  });
+
+  it("applies the gradient matching the given color", () => {
+    render(
+      <CreditCardVisual brand="Visa" creditLimit={5000} paymentDueDay={10} settlementAccountName={null} color={4} />,
+    );
+
+    const visual = screen.getByTestId("credit-card-visual");
+    expect(visual.style.backgroundImage).toBe("var(--gradient-credit-card-emerald)");
+  });
+
   it("renders actions when provided", () => {
     render(
       <CreditCardVisual
