@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listFinancialAccounts } from "@/lib/accounts/accounts-client";
 import { ApiError } from "@/lib/auth/api-error";
 import { deleteTransaction, listCategories, listTransactions } from "@/lib/ledger/ledger-client";
+import { selectOption } from "@/lib/test-utils/select";
 import type { FinancialAccount } from "@/types/accounts";
 import type { Category, TransactionEntry } from "@/types/ledger";
 import { TransactionsPanel } from "./transactions-panel";
@@ -227,7 +228,7 @@ describe("TransactionsPanel", () => {
     render(<TransactionsPanel />);
     await screen.findByText("No transactions yet");
 
-    await user.selectOptions(screen.getByLabelText(/^account$/i), "Main Checking");
+    await selectOption(user, screen.getByLabelText(/^account$/i), "Main Checking");
 
     expect(pushMock).toHaveBeenCalledWith("/dashboard/transactions?accountId=acc-1");
   });
