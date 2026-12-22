@@ -80,11 +80,9 @@
 
   /*
    * Credit card visual (design-system.md §6) — one gradient per color
-   * option (task 026). Graphite is the same neutral family as
-   * --gradient-kpi-accent, named separately because it's semantically
-   * "credit card", not "KPI in focus"; it's byte-for-byte what
-   * --gradient-credit-card used to be before task 026, so a card with no
-   * color set (default) renders identically to before.
+   * option. Graphite is the same neutral family as --gradient-kpi-accent,
+   * named separately because it's semantically "credit card", not "KPI in
+   * focus".
    */
   --gradient-credit-card-graphite: linear-gradient(160deg, var(--neutral-800), var(--neutral-950));
   --gradient-credit-card-graphite-foreground: var(--neutral-0);
@@ -175,8 +173,8 @@
   --gradient-kpi-tertiary-foreground: var(--neutral-950);
 
   /*
-   * Credit card visual, dark mode (task 026). Graphite inverts to light —
-   * same "black as destaque becomes white as destaque" logic as
+   * Credit card visual, dark mode. Graphite inverts to light — same
+   * "black as destaque becomes white as destaque" logic as
    * --gradient-kpi-accent. The 5 saturated color options don't invert;
    * each recalibrates one step darker within its own family, same
    * approach already used by --gradient-kpi-secondary/-tertiary.

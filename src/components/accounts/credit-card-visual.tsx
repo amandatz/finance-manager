@@ -5,10 +5,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { CreditCardColorValue } from "@/types/accounts";
 
 /**
- * Maps the numeric `CreditCard.color` enum value to the token suffix
- * (`--gradient-credit-card-{slug}`). Tailwind can't statically see a
- * runtime-built class name, so the gradient/foreground are applied via
- * inline `style`, not `className`, for this one dynamic piece.
+ * Tailwind can't statically see a runtime-built class name, so the
+ * gradient/foreground are applied via inline `style`, not `className`,
+ * for this one dynamic piece.
  */
 const COLOR_SLUGS: Record<CreditCardColorValue, string> = {
   0: "graphite",
