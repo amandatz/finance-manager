@@ -76,7 +76,7 @@ describe("Topbar title/subtitle resolution", () => {
     window.localStorage.clear();
   });
 
-  it("resolves the Credit cards tab to the Accounts title", () => {
+  it("resolves the Cards tab to the Accounts title", () => {
     pathname = "/dashboard/accounts/cards";
     render(<Topbar />);
     expect(screen.getByRole("heading", { name: "Accounts" })).toBeInTheDocument();
