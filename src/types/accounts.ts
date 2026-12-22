@@ -50,27 +50,47 @@ export function creditCardColorSlug(color: CreditCardColorValue): string {
   return CREDIT_CARD_COLORS.find((option) => option.value === color)?.label.toLowerCase() ?? "graphite";
 }
 
+/**
+ * `CreditCard.cardType` numeric values — contract is the integer
+ * (docs/api/008-contas-cartoes.md). `Credit` (0) is the default for any
+ * card created before this field existed. Immutable after creation — not
+ * a field on `UpdateCreditCardRequest`.
+ */
+export const CARD_TYPES = [
+  { value: 0, label: "Credit" },
+  { value: 1, label: "Debit" },
+  { value: 2, label: "Prepaid" },
+] as const;
+
+export type CardTypeValue = (typeof CARD_TYPES)[number]["value"];
+
 export interface CreditCard {
   id: string;
+  cardType: CardTypeValue;
   brand: string | null;
-  creditLimit: number;
-  statementClosingDay: number;
-  paymentDueDay: number;
+  creditLimit: number | null;
+  statementClosingDay: number | null;
+  paymentDueDay: number | null;
   settlementAccountId: string | null;
   color: CreditCardColorValue;
   ownerUserIds: string[];
+  currentDebt: number | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string | null;
 }
 
 export interface CreditCardRequest {
-  creditLimit: number;
-  statementClosingDay: number;
-  paymentDueDay: number;
+  creditLimit: number | null;
+  statementClosingDay: number | null;
+  paymentDueDay: number | null;
   brand?: string;
   settlementAccountId?: string | null;
   color?: CreditCardColorValue;
+}
+
+export interface CreateCreditCardRequest extends CreditCardRequest {
+  cardType: CardTypeValue;
 }
 
 /**

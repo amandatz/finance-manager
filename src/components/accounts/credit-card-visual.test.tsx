@@ -68,6 +68,51 @@ describe("CreditCardVisual", () => {
 
     expect(screen.getByRole("button", { name: "Actions for Visa" })).toBeInTheDocument();
   });
+
+  it("shows no type badge and the billing row for Credit (default)", () => {
+    render(<CreditCardVisual brand="Visa" creditLimit={5000} paymentDueDay={10} settlementAccountName={null} />);
+
+    expect(screen.queryByText("Debit")).not.toBeInTheDocument();
+    expect(screen.queryByText("Prepaid")).not.toBeInTheDocument();
+    expect(screen.getByText("Limit")).toBeInTheDocument();
+    expect(screen.getByText("Due day")).toBeInTheDocument();
+  });
+
+  it('shows a "Debit" badge, hides the billing row, and labels the footer "Debits {account}"', () => {
+    render(
+      <CreditCardVisual
+        brand="Visa"
+        creditLimit={null}
+        paymentDueDay={null}
+        settlementAccountName="Main Checking"
+        cardType={1}
+      />,
+    );
+
+    expect(screen.getByText("Debit")).toBeInTheDocument();
+    expect(screen.queryByText("Limit")).not.toBeInTheDocument();
+    expect(screen.queryByText("Due day")).not.toBeInTheDocument();
+    expect(screen.getByText("Debits Main Checking")).toBeInTheDocument();
+  });
+
+  it("renders no footer for Debit before an account is linked", () => {
+    render(
+      <CreditCardVisual brand="Visa" creditLimit={null} paymentDueDay={null} settlementAccountName={null} cardType={1} />,
+    );
+
+    expect(screen.queryByText(/debits/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no settlement account/i)).not.toBeInTheDocument();
+  });
+
+  it('shows a "Prepaid" badge, hides the billing row, and omits the footer entirely', () => {
+    render(
+      <CreditCardVisual brand="VR" creditLimit={null} paymentDueDay={null} settlementAccountName={null} cardType={2} />,
+    );
+
+    expect(screen.getByText("Prepaid")).toBeInTheDocument();
+    expect(screen.queryByText("Limit")).not.toBeInTheDocument();
+    expect(screen.queryByText(/settlement|debits|linked/i)).not.toBeInTheDocument();
+  });
 });
 
 describe("CreditCardVisualSkeleton", () => {

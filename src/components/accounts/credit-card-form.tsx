@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CreditCardVisual } from "@/components/accounts/credit-card-visual";
 import { ApiError } from "@/lib/auth/api-error";
 import { createCreditCard, listFinancialAccounts, updateCreditCard } from "@/lib/accounts/accounts-client";
 import {
+  CARD_TYPES,
   CREDIT_CARD_COLORS,
   creditCardColorSlug,
+  type CardTypeValue,
   type CreditCard,
   type CreditCardColorValue,
   type FinancialAccount,
@@ -33,12 +36,15 @@ const VALIDATION_FIELD_MAP: Record<string, keyof FieldErrors> = {
   CreditLimit: "creditLimit",
   StatementClosingDay: "statementClosingDay",
   PaymentDueDay: "paymentDueDay",
+  SettlementAccountId: "settlementAccountId",
 };
 
 const DAY_RANGE_ERROR = "Enter a day between 1 and 31.";
 const LIMIT_ERROR = "Enter an amount greater than 0.";
 const DUE_DAY_EQUALS_CLOSING_ERROR = "Payment due day must be different from the statement closing day.";
 const SETTLEMENT_ACCOUNT_ERROR = "This account is no longer available. Choose another one or leave it blank.";
+const DEBITED_ACCOUNT_INVALID_ERROR = "This account is no longer available. Choose another one.";
+const DEBITED_ACCOUNT_REQUIRED_ERROR = "Choose an account to debit on every purchase.";
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 const NO_SETTLEMENT_ACCOUNT = "";
 const DEFAULT_COLOR: CreditCardColorValue = 0;
@@ -121,15 +127,27 @@ function CreditCardColorPicker({
   );
 }
 
+function cardTypeLabel(cardType: CardTypeValue): string {
+  return CARD_TYPES.find((option) => option.value === cardType)?.label ?? "Credit";
+}
+
 export function CreditCardForm({ card }: { card?: CreditCard }) {
   const router = useRouter();
   const isEditing = Boolean(card);
 
+  const [cardType, setCardType] = useState<CardTypeValue | null>(card?.cardType ?? null);
+  const [showFields, setShowFields] = useState(isEditing);
+  // Only the very first reveal ("no fields" -> "fields for this type") is
+  // announced via aria-live — subsequent type switches are already
+  // perceivable via sequential Tab navigation (design §12.6).
+  const [announceReveal, setAnnounceReveal] = useState(false);
   const [color, setColor] = useState<CreditCardColorValue>(card?.color ?? DEFAULT_COLOR);
   const [brand, setBrand] = useState(card?.brand ?? "");
-  const [creditLimit, setCreditLimit] = useState(card ? String(card.creditLimit) : "");
-  const [statementClosingDay, setStatementClosingDay] = useState(card ? String(card.statementClosingDay) : "");
-  const [paymentDueDay, setPaymentDueDay] = useState(card ? String(card.paymentDueDay) : "");
+  const [creditLimit, setCreditLimit] = useState(card?.creditLimit != null ? String(card.creditLimit) : "");
+  const [statementClosingDay, setStatementClosingDay] = useState(
+    card?.statementClosingDay != null ? String(card.statementClosingDay) : "",
+  );
+  const [paymentDueDay, setPaymentDueDay] = useState(card?.paymentDueDay != null ? String(card.paymentDueDay) : "");
   const [settlementAccountId, setSettlementAccountId] = useState(NO_SETTLEMENT_ACCOUNT);
   const [activeAccounts, setActiveAccounts] = useState<FinancialAccount[]>([]);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -153,23 +171,53 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card?.id]);
 
+  const isCredit = cardType === 0;
+  const isDebit = cardType === 1;
+  const showBillingFields = isCredit;
+  const showAccountField = isCredit || isDebit;
+
+  function handleCardTypeChange(nextType: CardTypeValue) {
+    setCardType(nextType);
+    if (!showFields) setAnnounceReveal(true);
+    setShowFields(true);
+
+    // Fields that no longer apply to the new type are cleared from state, not
+    // just hidden — a stale value must never be able to leak into the payload.
+    if (nextType !== 0) {
+      setCreditLimit("");
+      setStatementClosingDay("");
+      setPaymentDueDay("");
+    }
+    if (nextType === 2) {
+      setSettlementAccountId(NO_SETTLEMENT_ACCOUNT);
+    }
+    setFieldErrors({});
+  }
+
   function validate(): FieldErrors {
     const errors: FieldErrors = {};
-    const limit = Number(creditLimit);
-    if (!creditLimit.trim() || !Number.isFinite(limit) || limit <= 0) {
-      errors.creditLimit = LIMIT_ERROR;
+
+    if (isCredit) {
+      const limit = Number(creditLimit);
+      if (!creditLimit.trim() || !Number.isFinite(limit) || limit <= 0) {
+        errors.creditLimit = LIMIT_ERROR;
+      }
+
+      const closingDay = Number(statementClosingDay);
+      if (!statementClosingDay.trim() || !isValidDay(closingDay)) {
+        errors.statementClosingDay = DAY_RANGE_ERROR;
+      }
+
+      const dueDay = Number(paymentDueDay);
+      if (!paymentDueDay.trim() || !isValidDay(dueDay)) {
+        errors.paymentDueDay = DAY_RANGE_ERROR;
+      } else if (!errors.statementClosingDay && closingDay === dueDay) {
+        errors.paymentDueDay = DUE_DAY_EQUALS_CLOSING_ERROR;
+      }
     }
 
-    const closingDay = Number(statementClosingDay);
-    if (!statementClosingDay.trim() || !isValidDay(closingDay)) {
-      errors.statementClosingDay = DAY_RANGE_ERROR;
-    }
-
-    const dueDay = Number(paymentDueDay);
-    if (!paymentDueDay.trim() || !isValidDay(dueDay)) {
-      errors.paymentDueDay = DAY_RANGE_ERROR;
-    } else if (!errors.statementClosingDay && closingDay === dueDay) {
-      errors.paymentDueDay = DUE_DAY_EQUALS_CLOSING_ERROR;
+    if (isDebit && !settlementAccountId) {
+      errors.settlementAccountId = DEBITED_ACCOUNT_REQUIRED_ERROR;
     }
 
     if (brand.length > 50) {
@@ -181,7 +229,7 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmittingRef.current) return;
+    if (isSubmittingRef.current || cardType === null) return;
 
     setFormError(null);
     const errors = validate();
@@ -192,17 +240,17 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
     setIsSubmitting(true);
     try {
       const payload = {
-        creditLimit: Number(creditLimit),
-        statementClosingDay: Number(statementClosingDay),
-        paymentDueDay: Number(paymentDueDay),
+        creditLimit: isCredit ? Number(creditLimit) : null,
+        statementClosingDay: isCredit ? Number(statementClosingDay) : null,
+        paymentDueDay: isCredit ? Number(paymentDueDay) : null,
         brand: brand.trim() ? brand : undefined,
-        settlementAccountId: settlementAccountId || null,
+        settlementAccountId: showAccountField ? settlementAccountId || null : null,
         color,
       };
       if (isEditing && card) {
         await updateCreditCard(card.id, payload);
       } else {
-        await createCreditCard(payload);
+        await createCreditCard({ ...payload, cardType });
       }
       router.push("/dashboard/accounts/cards");
     } catch (error) {
@@ -234,73 +282,130 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
       return;
     }
 
-    if (error.message.toLowerCase().includes("settlementaccountid")) {
-      setFieldErrors((prev) => ({ ...prev, settlementAccountId: SETTLEMENT_ACCOUNT_ERROR }));
-      setSettlementAccountId(NO_SETTLEMENT_ACCOUNT);
+    if (error.propertyName === "settlementAccountId") {
+      if (error.message.toLowerCase().includes("does not reference")) {
+        const message = isDebit ? DEBITED_ACCOUNT_INVALID_ERROR : SETTLEMENT_ACCOUNT_ERROR;
+        setFieldErrors((prev) => ({ ...prev, settlementAccountId: message }));
+        if (!isDebit) setSettlementAccountId(NO_SETTLEMENT_ACCOUNT);
+      } else {
+        setFieldErrors((prev) => ({ ...prev, settlementAccountId: DEBITED_ACCOUNT_REQUIRED_ERROR }));
+      }
       return;
     }
 
     setFormError(GENERIC_ERROR);
   }
 
-  const previewLimit = creditLimit.trim() && Number.isFinite(Number(creditLimit)) ? Number(creditLimit) : null;
-  const previewDueDay = paymentDueDay.trim() && Number.isFinite(Number(paymentDueDay)) ? Number(paymentDueDay) : null;
+  const previewLimit = isCredit && creditLimit.trim() && Number.isFinite(Number(creditLimit)) ? Number(creditLimit) : null;
+  const previewDueDay =
+    isCredit && paymentDueDay.trim() && Number.isFinite(Number(paymentDueDay)) ? Number(paymentDueDay) : null;
   const previewSettlementAccountName = settlementAccountId
     ? activeAccounts.find((account) => account.id === settlementAccountId)?.name ?? null
     : null;
 
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={handleSubmit}>
-      <CreditCardVisual
-        brand={brand.trim() ? brand : null}
-        creditLimit={previewLimit}
-        paymentDueDay={previewDueDay}
-        settlementAccountName={previewSettlementAccountName}
-        color={color}
-      />
+      {isEditing ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Card type</span>
+          <div className="flex items-center gap-2 text-sm text-foreground">
+            <Lock aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
+            <span>{cardTypeLabel(cardType ?? 0)}</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Can&apos;t be changed. Delete and recreate the card to change its type.
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium" id="card-type-label">
+            Card type<span className="text-destructive"> *</span>
+          </span>
+          <ToggleGroup
+            aria-label="Card type"
+            type="single"
+            value={cardType !== null ? String(cardType) : ""}
+            onValueChange={(value) => handleCardTypeChange(Number(value) as CardTypeValue)}
+          >
+            {CARD_TYPES.map((option) => (
+              <ToggleGroupItem key={option.value} value={String(option.value)}>
+                {option.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      )}
 
-      <CreditCardColorPicker value={color} onChange={setColor} />
+      {showFields && cardType !== null && (
+        <div className="flex flex-col gap-4" aria-live={announceReveal ? "polite" : undefined}>
+          <CreditCardVisual
+            brand={brand.trim() ? brand : null}
+            creditLimit={previewLimit}
+            paymentDueDay={previewDueDay}
+            settlementAccountName={previewSettlementAccountName}
+            cardType={cardType}
+            color={color}
+          />
 
-      <FormField label="Brand" error={fieldErrors.brand} helperText="e.g. Visa, Mastercard, Elo">
-        <Input value={brand} onChange={(event) => setBrand(event.target.value)} maxLength={50} />
-      </FormField>
-      <FormField label="Credit limit" error={fieldErrors.creditLimit} required>
-        <Input
-          type="number"
-          min="0.01"
-          step="0.01"
-          value={creditLimit}
-          onChange={(event) => setCreditLimit(event.target.value)}
-        />
-      </FormField>
-      <FormField label="Statement closing day" error={fieldErrors.statementClosingDay} required>
-        <Input
-          type="number"
-          min="1"
-          max="31"
-          value={statementClosingDay}
-          onChange={(event) => setStatementClosingDay(event.target.value)}
-        />
-      </FormField>
-      <FormField label="Payment due day" error={fieldErrors.paymentDueDay} required>
-        <Input
-          type="number"
-          min="1"
-          max="31"
-          value={paymentDueDay}
-          onChange={(event) => setPaymentDueDay(event.target.value)}
-        />
-      </FormField>
-      <FormField label="Settlement account" error={fieldErrors.settlementAccountId}>
-        <Select value={settlementAccountId} onChange={(event) => setSettlementAccountId(event.target.value)}>
-          <option value={NO_SETTLEMENT_ACCOUNT}>No settlement account</option>
-          {activeAccounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+          <CreditCardColorPicker value={color} onChange={setColor} />
+
+          <FormField label="Brand" error={fieldErrors.brand} helperText="e.g. Visa, Mastercard, Elo">
+            <Input value={brand} onChange={(event) => setBrand(event.target.value)} maxLength={50} />
+          </FormField>
+
+          {showBillingFields && (
+            <>
+              <FormField label="Credit limit" error={fieldErrors.creditLimit} required>
+                <Input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={creditLimit}
+                  onChange={(event) => setCreditLimit(event.target.value)}
+                />
+              </FormField>
+              <FormField label="Statement closing day" error={fieldErrors.statementClosingDay} required>
+                <Input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={statementClosingDay}
+                  onChange={(event) => setStatementClosingDay(event.target.value)}
+                />
+              </FormField>
+              <FormField label="Payment due day" error={fieldErrors.paymentDueDay} required>
+                <Input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={paymentDueDay}
+                  onChange={(event) => setPaymentDueDay(event.target.value)}
+                />
+              </FormField>
+            </>
+          )}
+
+          {showAccountField && (
+            <FormField
+              label={isDebit ? "Debited account" : "Settlement account"}
+              error={fieldErrors.settlementAccountId}
+              required={isDebit}
+              helperText={isDebit ? "This account is debited every time you use the card." : undefined}
+            >
+              <Select value={settlementAccountId} onChange={(event) => setSettlementAccountId(event.target.value)}>
+                <option value={NO_SETTLEMENT_ACCOUNT}>
+                  {isDebit ? "Select an account" : "No settlement account"}
+                </option>
+                {activeAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          )}
+        </div>
+      )}
 
       {formError && (
         <p role="alert" className="text-sm text-destructive">
@@ -314,7 +419,7 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
             Cancel
           </Button>
         </Link>
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting} disabled={!isEditing && cardType === null}>
           {isEditing ? (isSubmitting ? "Saving…" : "Save changes") : isSubmitting ? "Creating…" : "Create credit card"}
         </Button>
       </div>

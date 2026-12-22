@@ -2,16 +2,29 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/accounts/format";
 import { Skeleton } from "@/components/ui/skeleton";
-import { creditCardColorSlug, type CreditCardColorValue } from "@/types/accounts";
+import { Badge } from "@/components/ui/badge";
+import { creditCardColorSlug, type CardTypeValue, type CreditCardColorValue } from "@/types/accounts";
+
+const TYPE_BADGE_LABEL: Partial<Record<CardTypeValue, string>> = {
+  1: "Debit",
+  2: "Prepaid",
+};
 
 export interface CreditCardVisualProps {
   brand: string | null;
   creditLimit: number | null;
   paymentDueDay: number | null;
   settlementAccountName: string | null;
+  cardType?: CardTypeValue;
   color?: CreditCardColorValue;
   actions?: ReactNode;
   className?: string;
+}
+
+function footerText(cardType: CardTypeValue, settlementAccountName: string | null): string | null {
+  if (cardType === 2) return null;
+  if (cardType === 1) return settlementAccountName ? `Debits ${settlementAccountName}` : null;
+  return settlementAccountName ? `Settles to ${settlementAccountName}` : "No settlement account";
 }
 
 export function CreditCardVisual({
@@ -19,11 +32,15 @@ export function CreditCardVisual({
   creditLimit,
   paymentDueDay,
   settlementAccountName,
+  cardType = 0,
   color = 0,
   actions,
   className,
 }: CreditCardVisualProps) {
   const slug = creditCardColorSlug(color);
+  const badgeLabel = TYPE_BADGE_LABEL[cardType];
+  const showBillingRow = cardType === 0;
+  const footer = footerText(cardType, settlementAccountName);
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
@@ -42,7 +59,14 @@ export function CreditCardVisual({
 
         <div className="relative flex h-full flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
-            <div aria-hidden="true" className="h-6 w-8 rounded-sm bg-[rgb(255_255_255/0.25)]" />
+            <div className="flex items-center gap-2">
+              <div aria-hidden="true" className="h-6 w-8 rounded-sm bg-[rgb(255_255_255/0.25)]" />
+              {badgeLabel && (
+                <Badge variant="outline" className="border-[rgb(255_255_255/0.4)] text-[rgb(255_255_255/0.9)]">
+                  {badgeLabel}
+                </Badge>
+              )}
+            </div>
             <span
               className={cn(
                 "text-number-md uppercase tracking-wide",
@@ -59,25 +83,25 @@ export function CreditCardVisual({
             <p aria-hidden="true" className="font-mono text-body tracking-widest text-[rgb(255_255_255/0.7)]">
               •••• •••• •••• ••••
             </p>
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <p className="text-label text-[rgb(255_255_255/0.6)]">Limit</p>
-                <p className="text-number-md font-semibold">
-                  {creditLimit !== null ? formatCurrency(creditLimit) : "—"}
-                </p>
+            {showBillingRow && (
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-label text-[rgb(255_255_255/0.6)]">Limit</p>
+                  <p className="text-number-md font-semibold">
+                    {creditLimit !== null ? formatCurrency(creditLimit) : "—"}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-label text-[rgb(255_255_255/0.6)]">Due day</p>
+                  <p className="text-number-md font-semibold">{paymentDueDay !== null ? paymentDueDay : "—"}</p>
+                </div>
               </div>
-              <div className="text-right">
-                <p className="text-label text-[rgb(255_255_255/0.6)]">Due day</p>
-                <p className="text-number-md font-semibold">{paymentDueDay !== null ? paymentDueDay : "—"}</p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
 
-      <p className="text-label text-muted-foreground">
-        {settlementAccountName ? `Settles to ${settlementAccountName}` : "No settlement account"}
-      </p>
+      {footer && <p className="text-label text-muted-foreground">{footer}</p>}
     </div>
   );
 }
