@@ -40,7 +40,12 @@ interface SelectOption {
   disabled: boolean;
 }
 
-/** Reads `<option>` children into a flat option list — the only shape every call site uses (see docs/design/031-select-customizado.md). */
+/**
+ * Reads `<option>` children into a flat option list — the only shape every
+ * call site uses. Assumes each `<option>`'s children is a plain string
+ * (true for every current usage); a non-string child falls back to the
+ * option's `value` as the label instead of rendering it.
+ */
 function readOptions(children: ReactNode): SelectOption[] {
   const options: SelectOption[] = [];
   Children.forEach(children, (child) => {
@@ -166,7 +171,7 @@ export function Select({
         type="button"
         id={id}
         disabled={disabled}
-        required={required}
+        aria-required={required}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
         className={cn(
@@ -180,6 +185,7 @@ export function Select({
         {...getReferenceProps({ onKeyDown: handleTriggerKeyDown })}
       >
         <span className={cn("truncate", !selectedOption && "text-muted-foreground")}>
+          {/* Falls back to the `<option value="">` placeholder's label — the pattern every call site uses for "no selection yet". A Select with no empty-value option and no match for `value` would render blank here. */}
           {selectedOption?.label ?? options.find((option) => option.value === "")?.label ?? ""}
         </span>
       </button>
