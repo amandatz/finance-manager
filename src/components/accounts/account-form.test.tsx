@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/auth/api-error";
 import { createFinancialAccount, updateFinancialAccount } from "@/lib/accounts/accounts-client";
+import { selectOption } from "@/lib/test-utils/select";
 import type { FinancialAccount } from "@/types/accounts";
 import { AccountForm } from "./account-form";
 
@@ -41,9 +42,11 @@ describe("AccountForm", () => {
     updateMock.mockReset();
   });
 
-  it("does not offer Credit card as a Type option", () => {
+  it("does not offer Credit card as a Type option", async () => {
+    const user = userEvent.setup();
     render(<AccountForm />);
 
+    await user.click(screen.getByLabelText(/^type/i));
     const options = screen.getAllByRole("option").map((option) => option.textContent);
     expect(options).toEqual(["Bank", "Brokerage", "Benefit", "Cash", "Other"]);
   });
@@ -55,7 +58,7 @@ describe("AccountForm", () => {
     render(<AccountForm />);
 
     await user.type(screen.getByLabelText(/^name/i), "Main Checking");
-    await user.selectOptions(screen.getByLabelText(/^type/i), "Bank");
+    await selectOption(user, screen.getByLabelText(/^type/i), "Bank");
     await user.type(screen.getByLabelText(/institution/i), "Itaú");
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
@@ -113,7 +116,7 @@ describe("AccountForm", () => {
     render(<AccountForm />);
 
     await user.type(screen.getByLabelText(/^name/i), "Main Checking");
-    await user.selectOptions(screen.getByLabelText(/^type/i), "Bank");
+    await selectOption(user, screen.getByLabelText(/^type/i), "Bank");
 
     const submitButton = screen.getByRole("button", { name: /create account/i });
     fireEvent.click(submitButton);

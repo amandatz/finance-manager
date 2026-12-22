@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listFinancialAccounts } from "@/lib/accounts/accounts-client";
 import { ApiError } from "@/lib/auth/api-error";
 import { createTransaction, listCategories, updateTransaction } from "@/lib/ledger/ledger-client";
+import { selectOption, waitForComboboxEnabled } from "@/lib/test-utils/select";
 import type { FinancialAccount } from "@/types/accounts";
 import type { Category, TransactionEntry } from "@/types/ledger";
 import { TransactionForm } from "./transaction-form";
@@ -89,8 +90,8 @@ describe("TransactionForm", () => {
   });
 
   async function fillValidExpense(user: ReturnType<typeof userEvent.setup>) {
-    await user.selectOptions(screen.getByLabelText(/^account/i), "Main Checking");
-    await user.selectOptions(screen.getByLabelText(/^category/i), "Alimentação");
+    await selectOption(user, screen.getByLabelText(/^account/i), "Main Checking");
+    await selectOption(user, screen.getByLabelText(/^category/i), "Alimentação");
     await user.type(screen.getByLabelText(/^amount/i), "150");
   }
 
@@ -99,7 +100,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     await fillValidExpense(user);
     await user.click(screen.getByRole("button", { name: /create transaction/i }));
@@ -124,14 +125,15 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
-    await user.selectOptions(screen.getByLabelText(/^category/i), "Alimentação");
-    expect(screen.getByLabelText(/^category/i)).toHaveValue("cat-expense");
+    await selectOption(user, screen.getByLabelText(/^category/i), "Alimentação");
+    expect(screen.getByLabelText(/^category/i)).toHaveTextContent("Alimentação");
 
-    await user.selectOptions(screen.getByLabelText(/^type/i), "Income");
+    await selectOption(user, screen.getByLabelText(/^type/i), "Income");
 
-    expect(screen.getByLabelText(/^category/i)).toHaveValue("");
+    expect(screen.getByLabelText(/^category/i)).not.toHaveTextContent("Alimentação");
+    await user.click(screen.getByLabelText(/^category/i));
     expect(screen.getByText("Salário")).toBeInTheDocument();
     expect(screen.queryByText("Alimentação")).not.toBeInTheDocument();
   });
@@ -140,10 +142,10 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
-    await user.selectOptions(screen.getByLabelText(/^account/i), "Main Checking");
-    await user.selectOptions(screen.getByLabelText(/^category/i), "Alimentação");
+    await selectOption(user, screen.getByLabelText(/^account/i), "Main Checking");
+    await selectOption(user, screen.getByLabelText(/^category/i), "Alimentação");
     await user.type(screen.getByLabelText(/^amount/i), "150.123");
     await user.click(screen.getByRole("button", { name: /create transaction/i }));
 
@@ -155,10 +157,10 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
-    await user.selectOptions(screen.getByLabelText(/^account/i), "Main Checking");
-    await user.selectOptions(screen.getByLabelText(/^category/i), "Alimentação");
+    await selectOption(user, screen.getByLabelText(/^account/i), "Main Checking");
+    await selectOption(user, screen.getByLabelText(/^category/i), "Alimentação");
     await user.type(screen.getByLabelText(/^amount/i), "0");
     await user.click(screen.getByRole("button", { name: /create transaction/i }));
 
@@ -171,7 +173,7 @@ describe("TransactionForm", () => {
     listCategoriesMock.mockResolvedValue([category({ id: "cat-income", name: "Salário", type: 0 })]);
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     const categorySelect = screen.getByLabelText(/^category/i);
     expect(categorySelect).toBeDisabled();
@@ -184,7 +186,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     await user.type(screen.getByLabelText(/^amount/i), "150");
     await user.click(screen.getByRole("button", { name: /create transaction/i }));
@@ -196,7 +198,7 @@ describe("TransactionForm", () => {
 
   it("disables Account and shows helper text when editing", async () => {
     render(<TransactionForm transaction={transaction()} />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     expect(screen.getByLabelText(/^account/i)).toBeDisabled();
     expect(screen.getByText(/the account can't be changed/i)).toBeInTheDocument();
@@ -207,7 +209,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm transaction={transaction()} />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     expect(screen.getByLabelText(/^amount/i)).toHaveValue(150);
 
@@ -235,7 +237,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     await fillValidExpense(user);
     await user.click(screen.getByRole("button", { name: /create transaction/i }));
@@ -251,7 +253,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     await fillValidExpense(user);
     await user.click(screen.getByRole("button", { name: /create transaction/i }));
@@ -266,7 +268,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     await fillValidExpense(user);
     await user.click(screen.getByRole("button", { name: /create transaction/i }));
@@ -281,7 +283,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     await fillValidExpense(user);
     await user.click(screen.getByRole("button", { name: /create transaction/i }));
@@ -294,7 +296,7 @@ describe("TransactionForm", () => {
     const user = userEvent.setup();
 
     render(<TransactionForm />);
-    await screen.findByText("Main Checking");
+    await waitForComboboxEnabled(/^type/i);
 
     await fillValidExpense(user);
 

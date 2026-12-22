@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/auth/api-error";
 import { createCreditCard, listFinancialAccounts, updateCreditCard } from "@/lib/accounts/accounts-client";
+import { expectComboboxText, selectOption } from "@/lib/test-utils/select";
 import type { CreditCard, FinancialAccount } from "@/types/accounts";
 import { CreditCardForm } from "./credit-card-form";
 
@@ -61,7 +62,7 @@ async function selectCardType(user: ReturnType<typeof userEvent.setup>, label: "
 
 async function fillValidCredit(user: ReturnType<typeof userEvent.setup>) {
   await selectCardType(user, "Credit");
-  await waitFor(() => expect(screen.getByText("Main Checking")).toBeInTheDocument());
+  await waitForAccountsLoaded();
   await user.type(screen.getByLabelText(/credit limit/i), "5000");
   await user.type(screen.getByLabelText(/statement closing day/i), "10");
   await user.type(screen.getByLabelText(/payment due day/i), "20");
@@ -187,11 +188,11 @@ describe("CreditCardForm", () => {
       await waitForAccountsLoaded();
 
       await selectCardType(user, "Credit");
-      await user.selectOptions(screen.getByLabelText(/settlement account/i), "Main Checking");
+      await selectOption(user, screen.getByLabelText(/settlement account/i), "Main Checking");
 
       await selectCardType(user, "Debit");
 
-      expect(screen.getByLabelText(/debited account/i)).toHaveValue("acc-1");
+      expectComboboxText(screen.getByLabelText(/debited account/i), "Main Checking");
     });
 
     it("clears the selected account when switching to Prepaid", async () => {
@@ -200,12 +201,12 @@ describe("CreditCardForm", () => {
       await waitForAccountsLoaded();
 
       await selectCardType(user, "Credit");
-      await user.selectOptions(screen.getByLabelText(/settlement account/i), "Main Checking");
+      await selectOption(user, screen.getByLabelText(/settlement account/i), "Main Checking");
 
       await selectCardType(user, "Prepaid");
       await selectCardType(user, "Debit");
 
-      expect(screen.getByLabelText(/debited account/i)).toHaveValue("");
+      expectComboboxText(screen.getByLabelText(/debited account/i), "Select an account");
     });
   });
 
@@ -244,7 +245,7 @@ describe("CreditCardForm", () => {
       await waitForAccountsLoaded();
 
       await selectCardType(user, "Debit");
-      await user.selectOptions(screen.getByLabelText(/debited account/i), "Main Checking");
+      await selectOption(user, screen.getByLabelText(/debited account/i), "Main Checking");
       await user.click(screen.getByRole("button", { name: /create credit card/i }));
 
       await waitFor(() => {
@@ -410,13 +411,13 @@ describe("CreditCardForm", () => {
       await waitForAccountsLoaded();
 
       await fillValidCredit(user);
-      await user.selectOptions(screen.getByLabelText(/settlement account/i), "Main Checking");
+      await selectOption(user, screen.getByLabelText(/settlement account/i), "Main Checking");
       await user.click(screen.getByRole("button", { name: /create credit card/i }));
 
       expect(
         await screen.findByText(/this account is no longer available\. choose another one or leave it blank\./i),
       ).toBeInTheDocument();
-      expect(screen.getByLabelText(/settlement account/i)).toHaveValue("");
+      expectComboboxText(screen.getByLabelText(/settlement account/i), "No settlement account");
     });
 
     it("maps a plain-shape 400 for an invalid Debit account without resetting the field (account stays required)", async () => {
@@ -434,13 +435,13 @@ describe("CreditCardForm", () => {
       await waitForAccountsLoaded();
 
       await selectCardType(user, "Debit");
-      await user.selectOptions(screen.getByLabelText(/debited account/i), "Main Checking");
+      await selectOption(user, screen.getByLabelText(/debited account/i), "Main Checking");
       await user.click(screen.getByRole("button", { name: /create credit card/i }));
 
       expect(
         await screen.findByText(/this account is no longer available\. choose another one\./i),
       ).toBeInTheDocument();
-      expect(screen.getByLabelText(/debited account/i)).toHaveValue("acc-1");
+      expectComboboxText(screen.getByLabelText(/debited account/i), "Main Checking");
     });
 
     it("shows a generic error banner on network/permission failure", async () => {
@@ -535,7 +536,7 @@ describe("CreditCardForm", () => {
       await waitForAccountsLoaded();
 
       expect(screen.queryByLabelText(/credit limit/i)).not.toBeInTheDocument();
-      expect(screen.getByLabelText(/debited account/i)).toHaveValue("acc-1");
+      await waitFor(() => expectComboboxText(screen.getByLabelText(/debited account/i), "Main Checking"));
     });
 
     it("saves a Debit card edit requiring a non-empty account", async () => {
@@ -573,7 +574,7 @@ describe("CreditCardForm", () => {
       render(<CreditCardForm card={card({ settlementAccountId: "archived-acc" })} />);
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/settlement account/i)).toHaveValue("");
+        expectComboboxText(screen.getByLabelText(/settlement account/i), "No settlement account");
       });
     });
   });
