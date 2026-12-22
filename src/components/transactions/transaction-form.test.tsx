@@ -166,6 +166,20 @@ describe("TransactionForm", () => {
     expect(createMock).not.toHaveBeenCalled();
   });
 
+  it("explains why Category is disabled when the household has no categories for the selected type", async () => {
+    listCategoriesMock.mockReset();
+    listCategoriesMock.mockResolvedValue([category({ id: "cat-income", name: "Salário", type: 0 })]);
+
+    render(<TransactionForm />);
+    await screen.findByText("Main Checking");
+
+    const categorySelect = screen.getByLabelText(/^category/i);
+    expect(categorySelect).toBeDisabled();
+    expect(
+      await screen.findByText(/no expense categories available\. ask a household member to add one\./i),
+    ).toBeInTheDocument();
+  });
+
   it("blocks submit with an inline error when account or category is missing", async () => {
     const user = userEvent.setup();
 

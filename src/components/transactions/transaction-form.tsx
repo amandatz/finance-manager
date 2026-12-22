@@ -34,6 +34,11 @@ const GENERIC_ERROR = "Something went wrong. Please try again.";
 const STALE_REFERENCE_ERROR = "One of the selected options is no longer available. Please review your choices and try again.";
 const AMOUNT_ERROR = "Enter an amount greater than 0, with at most 2 decimal places.";
 
+function noCategoriesHelperText(type: LedgerTypeValue): string {
+  const typeLabel = CATEGORY_TYPES.find((option) => option.value === type)?.label ?? "this type";
+  return `No ${typeLabel.toLowerCase()} categories available. Ask a household member to add one.`;
+}
+
 function todayDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -209,14 +214,14 @@ export function TransactionForm({ transaction }: { transaction?: TransactionEntr
         label="Category"
         error={fieldErrors.categoryId}
         required
-        helperText={categoriesForType.length === 0 && !loadingOptions ? "Select a type first" : undefined}
+        helperText={categoriesForType.length === 0 && !loadingOptions ? noCategoriesHelperText(type) : undefined}
       >
         <Select
           value={categoryId}
           disabled={loadingOptions || categoriesForType.length === 0}
           onChange={(event) => setCategoryId(event.target.value)}
         >
-          <option value="">Select a type first</option>
+          <option value="">Select a category</option>
           {categoriesForType.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
