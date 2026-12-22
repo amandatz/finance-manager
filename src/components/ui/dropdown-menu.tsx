@@ -161,7 +161,7 @@ export function DropdownMenuItem({ children, onSelect, destructive, disabled }: 
       className={cn(
         "flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-sm transition-colors duration-base",
         destructive ? "text-destructive" : "text-foreground",
-        isActive && "bg-accent",
+        isActive && (destructive ? "bg-accent" : "bg-accent text-accent-foreground"),
         disabled && "pointer-events-none opacity-50",
       )}
       {...ctx.getItemProps({
