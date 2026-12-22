@@ -25,6 +25,7 @@ const deleteMock = vi.mocked(deleteCreditCard);
 function card(overrides: Partial<CreditCard> = {}): CreditCard {
   return {
     id: "card-1",
+    cardType: 0,
     brand: "Visa",
     creditLimit: 5000,
     statementClosingDay: 10,
@@ -32,6 +33,7 @@ function card(overrides: Partial<CreditCard> = {}): CreditCard {
     settlementAccountId: "acc-1",
     color: 0,
     ownerUserIds: ["user-1"],
+    currentDebt: 0,
     isActive: true,
     createdAt: "2026-10-25T12:00:00Z",
     updatedAt: null,
@@ -127,6 +129,52 @@ describe("CreditCardsPanel", () => {
     await screen.findByText("Visa");
     const visual = screen.getByTestId("credit-card-visual");
     expect(visual.style.backgroundImage).toBe("var(--gradient-credit-card-sapphire)");
+  });
+
+  it("shows no type badge and the billing row for a Credit card", async () => {
+    listCardsMock.mockResolvedValueOnce([card()]);
+    listAccountsMock.mockResolvedValueOnce([account()]);
+
+    render(<CreditCardsPanel />);
+
+    await screen.findByText("Visa");
+    expect(screen.queryByText("Debit")).not.toBeInTheDocument();
+    expect(screen.queryByText("Prepaid")).not.toBeInTheDocument();
+    expect(screen.getByText("Limit")).toBeInTheDocument();
+  });
+
+  it('shows a "Debit" badge, hides the billing row, and labels the footer "Debits {account}"', async () => {
+    listCardsMock.mockResolvedValueOnce([
+      card({ cardType: 1, creditLimit: null, statementClosingDay: null, paymentDueDay: null }),
+    ]);
+    listAccountsMock.mockResolvedValueOnce([account()]);
+
+    render(<CreditCardsPanel />);
+
+    await screen.findByText("Visa");
+    expect(screen.getByText("Debit")).toBeInTheDocument();
+    expect(screen.queryByText("Limit")).not.toBeInTheDocument();
+    expect(screen.getByText("Debits Main Checking")).toBeInTheDocument();
+  });
+
+  it('shows a "Prepaid" badge, hides the billing row, and renders no footer at all', async () => {
+    listCardsMock.mockResolvedValueOnce([
+      card({
+        cardType: 2,
+        creditLimit: null,
+        statementClosingDay: null,
+        paymentDueDay: null,
+        settlementAccountId: null,
+      }),
+    ]);
+    listAccountsMock.mockResolvedValueOnce([account()]);
+
+    render(<CreditCardsPanel />);
+
+    await screen.findByText("Visa");
+    expect(screen.getByText("Prepaid")).toBeInTheDocument();
+    expect(screen.queryByText("Limit")).not.toBeInTheDocument();
+    expect(screen.queryByText(/settlement|debits|linked/i)).not.toBeInTheDocument();
   });
 
   it("shows an empty state with a CTA when there are no cards", async () => {

@@ -1,5 +1,11 @@
 import { authenticatedRequest } from "@/lib/api/authenticated-fetch";
-import type { CreditCard, CreditCardRequest, FinancialAccount, FinancialAccountRequest } from "@/types/accounts";
+import type {
+  CreateCreditCardRequest,
+  CreditCard,
+  CreditCardRequest,
+  FinancialAccount,
+  FinancialAccountRequest,
+} from "@/types/accounts";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5228/api/v1";
 
@@ -35,7 +41,7 @@ export function getCreditCard(id: string): Promise<CreditCard> {
   return request<CreditCard>(`/credit-cards/${id}`);
 }
 
-export function createCreditCard(data: CreditCardRequest): Promise<CreditCard> {
+export function createCreditCard(data: CreateCreditCardRequest): Promise<CreditCard> {
   return request<CreditCard>("/credit-cards", { method: "POST", body: JSON.stringify(data) });
 }
 
