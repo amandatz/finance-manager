@@ -286,7 +286,7 @@ describe("CreditCardForm", () => {
     });
   });
 
-  it("defaults Card color to Graphite and reflects it in the preview gradient (AC 026)", async () => {
+  it("defaults Card color to Graphite and reflects it in the preview gradient", async () => {
     render(<CreditCardForm />);
 
     await screen.findByText("Main Checking");
@@ -297,7 +297,7 @@ describe("CreditCardForm", () => {
     expect(preview.style.backgroundImage).toBe("var(--gradient-credit-card-graphite)");
   });
 
-  it("selects a different color and updates the live preview gradient (AC 026)", async () => {
+  it("selects a different color and updates the live preview gradient", async () => {
     const user = userEvent.setup();
 
     render(<CreditCardForm />);
@@ -311,7 +311,7 @@ describe("CreditCardForm", () => {
     expect(preview.style.backgroundImage).toBe("var(--gradient-credit-card-violet)");
   });
 
-  it("submits the selected color (AC 026)", async () => {
+  it("submits the selected color", async () => {
     createMock.mockResolvedValueOnce(card());
     const user = userEvent.setup();
 
@@ -327,14 +327,14 @@ describe("CreditCardForm", () => {
     });
   });
 
-  it("pre-selects the card's saved color when editing (AC 026)", async () => {
+  it("pre-selects the card's saved color when editing", async () => {
     render(<CreditCardForm card={card({ color: 2 })} />);
     await screen.findByText("Main Checking");
 
     expect(screen.getByRole("radio", { name: "Teal" })).toHaveAttribute("aria-checked", "true");
   });
 
-  it("only the selected color swatch is tabbable, others are removed from tab order (AC 026)", async () => {
+  it("only the selected color swatch is tabbable, others are removed from tab order", async () => {
     render(<CreditCardForm />);
     await screen.findByText("Main Checking");
 
@@ -343,7 +343,7 @@ describe("CreditCardForm", () => {
     expect(screen.getByRole("radio", { name: "Teal" })).toHaveAttribute("tabIndex", "-1");
   });
 
-  it("moves color selection with arrow keys and keeps roving tabindex in sync (AC 026)", async () => {
+  it("moves color selection with arrow keys and keeps roving tabindex in sync", async () => {
     const user = userEvent.setup();
 
     render(<CreditCardForm />);
@@ -363,7 +363,7 @@ describe("CreditCardForm", () => {
     expect(screen.getByRole("radio", { name: "Graphite" })).toHaveFocus();
   });
 
-  it("wraps arrow-key navigation from the last swatch to the first (AC 026)", async () => {
+  it("wraps arrow-key navigation from the last swatch to the first", async () => {
     const user = userEvent.setup();
 
     render(<CreditCardForm card={card({ color: 5 })} />);

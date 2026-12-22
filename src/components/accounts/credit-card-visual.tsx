@@ -2,21 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/accounts/format";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { CreditCardColorValue } from "@/types/accounts";
-
-/**
- * Tailwind can't statically see a runtime-built class name, so the
- * gradient/foreground are applied via inline `style`, not `className`,
- * for this one dynamic piece.
- */
-const COLOR_SLUGS: Record<CreditCardColorValue, string> = {
-  0: "graphite",
-  1: "violet",
-  2: "teal",
-  3: "sapphire",
-  4: "emerald",
-  5: "rose",
-};
+import { creditCardColorSlug, type CreditCardColorValue } from "@/types/accounts";
 
 export interface CreditCardVisualProps {
   brand: string | null;
@@ -37,7 +23,7 @@ export function CreditCardVisual({
   actions,
   className,
 }: CreditCardVisualProps) {
-  const slug = COLOR_SLUGS[color] ?? "graphite";
+  const slug = creditCardColorSlug(color);
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>

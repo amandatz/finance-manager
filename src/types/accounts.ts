@@ -46,6 +46,10 @@ export const CREDIT_CARD_COLORS = [
 
 export type CreditCardColorValue = (typeof CREDIT_CARD_COLORS)[number]["value"];
 
+export function creditCardColorSlug(color: CreditCardColorValue): string {
+  return CREDIT_CARD_COLORS.find((option) => option.value === color)?.label.toLowerCase() ?? "graphite";
+}
+
 export interface CreditCard {
   id: string;
   brand: string | null;

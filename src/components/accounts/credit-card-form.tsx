@@ -11,7 +11,13 @@ import { Select } from "@/components/ui/select";
 import { CreditCardVisual } from "@/components/accounts/credit-card-visual";
 import { ApiError } from "@/lib/auth/api-error";
 import { createCreditCard, listFinancialAccounts, updateCreditCard } from "@/lib/accounts/accounts-client";
-import { CREDIT_CARD_COLORS, type CreditCard, type CreditCardColorValue, type FinancialAccount } from "@/types/accounts";
+import {
+  CREDIT_CARD_COLORS,
+  creditCardColorSlug,
+  type CreditCard,
+  type CreditCardColorValue,
+  type FinancialAccount,
+} from "@/types/accounts";
 import { cn } from "@/lib/cn";
 
 interface FieldErrors {
@@ -36,15 +42,6 @@ const SETTLEMENT_ACCOUNT_ERROR = "This account is no longer available. Choose an
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 const NO_SETTLEMENT_ACCOUNT = "";
 const DEFAULT_COLOR: CreditCardColorValue = 0;
-
-const COLOR_SWATCH_SLUGS: Record<CreditCardColorValue, string> = {
-  0: "graphite",
-  1: "violet",
-  2: "teal",
-  3: "sapphire",
-  4: "emerald",
-  5: "rose",
-};
 
 function isValidDay(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= 31;
@@ -94,7 +91,7 @@ function CreditCardColorPicker({
       <div role="radiogroup" aria-labelledby="card-color-label" className="flex flex-row gap-2 overflow-x-auto">
         {CREDIT_CARD_COLORS.map((option) => {
           const selected = option.value === value;
-          const slug = COLOR_SWATCH_SLUGS[option.value];
+          const slug = creditCardColorSlug(option.value);
           return (
             <button
               key={option.value}
@@ -110,14 +107,12 @@ function CreditCardColorPicker({
                 "relative h-8 w-8 shrink-0 rounded-full ring-offset-2 ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
                 selected && "ring-2 ring-[var(--ring)]",
               )}
-              style={{ backgroundImage: `var(--gradient-credit-card-${slug})` }}
+              style={{
+                backgroundImage: `var(--gradient-credit-card-${slug})`,
+                color: `var(--gradient-credit-card-${slug}-foreground)`,
+              }}
             >
-              {selected && (
-                <Check
-                  aria-hidden="true"
-                  className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow"
-                />
-              )}
+              {selected && <Check aria-hidden="true" className="absolute inset-0 m-auto h-4 w-4 drop-shadow" />}
             </button>
           );
         })}
