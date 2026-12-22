@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,14 @@ import { Select } from "@/components/ui/select";
 import { CreditCardVisual } from "@/components/accounts/credit-card-visual";
 import { ApiError } from "@/lib/auth/api-error";
 import { createCreditCard, listFinancialAccounts, updateCreditCard } from "@/lib/accounts/accounts-client";
-import type { CreditCard, FinancialAccount } from "@/types/accounts";
+import {
+  CREDIT_CARD_COLORS,
+  creditCardColorSlug,
+  type CreditCard,
+  type CreditCardColorValue,
+  type FinancialAccount,
+} from "@/types/accounts";
+import { cn } from "@/lib/cn";
 
 interface FieldErrors {
   brand?: string;
@@ -33,15 +41,91 @@ const DUE_DAY_EQUALS_CLOSING_ERROR = "Payment due day must be different from the
 const SETTLEMENT_ACCOUNT_ERROR = "This account is no longer available. Choose another one or leave it blank.";
 const GENERIC_ERROR = "Something went wrong. Please try again.";
 const NO_SETTLEMENT_ACCOUNT = "";
+const DEFAULT_COLOR: CreditCardColorValue = 0;
 
 function isValidDay(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= 31;
+}
+
+function CreditCardColorPicker({
+  value,
+  onChange,
+}: {
+  value: CreditCardColorValue;
+  onChange: (color: CreditCardColorValue) => void;
+}) {
+  const nodes = useRef<Map<CreditCardColorValue, HTMLButtonElement>>(new Map());
+
+  function registerSwatch(colorValue: CreditCardColorValue, el: HTMLButtonElement | null) {
+    if (el) {
+      nodes.current.set(colorValue, el);
+    } else {
+      nodes.current.delete(colorValue);
+    }
+  }
+
+  function focusNeighbor(colorValue: CreditCardColorValue, direction: 1 | -1) {
+    const index = CREDIT_CARD_COLORS.findIndex((option) => option.value === colorValue);
+    if (index === -1) return;
+    const nextIndex = (index + direction + CREDIT_CARD_COLORS.length) % CREDIT_CARD_COLORS.length;
+    const nextValue = CREDIT_CARD_COLORS[nextIndex].value;
+    nodes.current.get(nextValue)?.focus();
+    onChange(nextValue);
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, colorValue: CreditCardColorValue) {
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      event.preventDefault();
+      focusNeighbor(colorValue, 1);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      event.preventDefault();
+      focusNeighbor(colorValue, -1);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium" id="card-color-label">
+        Card color
+      </span>
+      <div role="radiogroup" aria-labelledby="card-color-label" className="flex flex-row gap-2 overflow-x-auto">
+        {CREDIT_CARD_COLORS.map((option) => {
+          const selected = option.value === value;
+          const slug = creditCardColorSlug(option.value);
+          return (
+            <button
+              key={option.value}
+              ref={(el) => registerSwatch(option.value, el)}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={option.label}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onChange(option.value)}
+              onKeyDown={(event) => handleKeyDown(event, option.value)}
+              className={cn(
+                "relative h-8 w-8 shrink-0 rounded-full ring-offset-2 ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
+                selected && "ring-2 ring-[var(--ring)]",
+              )}
+              style={{
+                backgroundImage: `var(--gradient-credit-card-${slug})`,
+                color: `var(--gradient-credit-card-${slug}-foreground)`,
+              }}
+            >
+              {selected && <Check aria-hidden="true" className="absolute inset-0 m-auto h-4 w-4 drop-shadow" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export function CreditCardForm({ card }: { card?: CreditCard }) {
   const router = useRouter();
   const isEditing = Boolean(card);
 
+  const [color, setColor] = useState<CreditCardColorValue>(card?.color ?? DEFAULT_COLOR);
   const [brand, setBrand] = useState(card?.brand ?? "");
   const [creditLimit, setCreditLimit] = useState(card ? String(card.creditLimit) : "");
   const [statementClosingDay, setStatementClosingDay] = useState(card ? String(card.statementClosingDay) : "");
@@ -113,6 +197,7 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
         paymentDueDay: Number(paymentDueDay),
         brand: brand.trim() ? brand : undefined,
         settlementAccountId: settlementAccountId || null,
+        color,
       };
       if (isEditing && card) {
         await updateCreditCard(card.id, payload);
@@ -171,7 +256,10 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
         creditLimit={previewLimit}
         paymentDueDay={previewDueDay}
         settlementAccountName={previewSettlementAccountName}
+        color={color}
       />
+
+      <CreditCardColorPicker value={color} onChange={setColor} />
 
       <FormField label="Brand" error={fieldErrors.brand} helperText="e.g. Visa, Mastercard, Elo">
         <Input value={brand} onChange={(event) => setBrand(event.target.value)} maxLength={50} />

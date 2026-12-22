@@ -130,6 +130,7 @@ export function CreditCardsPanel() {
               creditLimit={card.creditLimit}
               paymentDueDay={card.paymentDueDay}
               settlementAccountName={settlementAccountName(card.settlementAccountId)}
+              color={card.color}
               actions={cardActions(card)}
             />
           ))}

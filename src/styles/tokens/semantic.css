@@ -79,12 +79,28 @@
   --gradient-kpi-tertiary-foreground: var(--neutral-900);
 
   /*
-   * Credit card visual (design-system.md §6) — same neutral family as
-   * --gradient-kpi-accent, named separately because it's semantically
-   * "credit card", not "KPI in focus".
+   * Credit card visual (design-system.md §6) — one gradient per color
+   * option. Graphite is the same neutral family as --gradient-kpi-accent,
+   * named separately because it's semantically "credit card", not "KPI in
+   * focus".
    */
-  --gradient-credit-card: linear-gradient(160deg, var(--neutral-800), var(--neutral-950));
-  --gradient-credit-card-foreground: var(--neutral-0);
+  --gradient-credit-card-graphite: linear-gradient(160deg, var(--neutral-800), var(--neutral-950));
+  --gradient-credit-card-graphite-foreground: var(--neutral-0);
+
+  --gradient-credit-card-violet: linear-gradient(160deg, var(--card-violet-500), var(--card-violet-800));
+  --gradient-credit-card-violet-foreground: var(--neutral-0);
+
+  --gradient-credit-card-teal: linear-gradient(160deg, var(--card-teal-500), var(--card-teal-800));
+  --gradient-credit-card-teal-foreground: var(--neutral-0);
+
+  --gradient-credit-card-sapphire: linear-gradient(160deg, var(--card-sapphire-500), var(--card-sapphire-800));
+  --gradient-credit-card-sapphire-foreground: var(--neutral-0);
+
+  --gradient-credit-card-emerald: linear-gradient(160deg, var(--card-emerald-500), var(--card-emerald-800));
+  --gradient-credit-card-emerald-foreground: var(--neutral-0);
+
+  --gradient-credit-card-rose: linear-gradient(160deg, var(--card-rose-500), var(--card-rose-800));
+  --gradient-credit-card-rose-foreground: var(--neutral-0);
 
   --shadow-elevated-tooltip: var(--shadow-prim-tooltip);
   --shadow-elevated-dropdown: var(--shadow-prim-dropdown);
@@ -156,8 +172,30 @@
   --gradient-kpi-tertiary: linear-gradient(160deg, var(--clay-500), var(--clay-700));
   --gradient-kpi-tertiary-foreground: var(--neutral-950);
 
-  --gradient-credit-card: linear-gradient(160deg, var(--neutral-100), var(--neutral-50));
-  --gradient-credit-card-foreground: var(--neutral-950);
+  /*
+   * Credit card visual, dark mode. Graphite inverts to light — same
+   * "black as destaque becomes white as destaque" logic as
+   * --gradient-kpi-accent. The 5 saturated color options don't invert;
+   * each recalibrates one step darker within its own family, same
+   * approach already used by --gradient-kpi-secondary/-tertiary.
+   */
+  --gradient-credit-card-graphite: linear-gradient(160deg, var(--neutral-100), var(--neutral-50));
+  --gradient-credit-card-graphite-foreground: var(--neutral-950);
+
+  --gradient-credit-card-violet: linear-gradient(160deg, var(--card-violet-700), var(--card-violet-800));
+  --gradient-credit-card-violet-foreground: var(--neutral-50);
+
+  --gradient-credit-card-teal: linear-gradient(160deg, var(--card-teal-700), var(--card-teal-800));
+  --gradient-credit-card-teal-foreground: var(--neutral-50);
+
+  --gradient-credit-card-sapphire: linear-gradient(160deg, var(--card-sapphire-700), var(--card-sapphire-800));
+  --gradient-credit-card-sapphire-foreground: var(--neutral-50);
+
+  --gradient-credit-card-emerald: linear-gradient(160deg, var(--card-emerald-700), var(--card-emerald-800));
+  --gradient-credit-card-emerald-foreground: var(--neutral-50);
+
+  --gradient-credit-card-rose: linear-gradient(160deg, var(--card-rose-700), var(--card-rose-800));
+  --gradient-credit-card-rose-foreground: var(--neutral-50);
 
   --shadow-elevated-tooltip: 0 2px 8px rgb(0 0 0 / 0.4);
   --shadow-elevated-dropdown: 0 4px 16px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3);

@@ -30,6 +30,7 @@ function card(overrides: Partial<CreditCard> = {}): CreditCard {
     statementClosingDay: 10,
     paymentDueDay: 20,
     settlementAccountId: "acc-1",
+    color: 0,
     ownerUserIds: ["user-1"],
     isActive: true,
     createdAt: "2026-10-25T12:00:00Z",
@@ -115,6 +116,17 @@ describe("CreditCardsPanel", () => {
 
     await screen.findByText("Visa");
     expect(screen.getByText("No settlement account")).toBeInTheDocument();
+  });
+
+  it("renders a card with its saved color applied to the gradient", async () => {
+    listCardsMock.mockResolvedValueOnce([card({ color: 3 })]);
+    listAccountsMock.mockResolvedValueOnce([account()]);
+
+    render(<CreditCardsPanel />);
+
+    await screen.findByText("Visa");
+    const visual = screen.getByTestId("credit-card-visual");
+    expect(visual.style.backgroundImage).toBe("var(--gradient-credit-card-sapphire)");
   });
 
   it("shows an empty state with a CTA when there are no cards", async () => {

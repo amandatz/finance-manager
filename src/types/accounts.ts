@@ -30,6 +30,26 @@ export interface FinancialAccountRequest {
   institutionName?: string;
 }
 
+/**
+ * `CreditCard.color` numeric values — contract is the integer
+ * (docs/api/008-contas-cartoes.md). `Graphite` (0) is the default for any
+ * card created before this field existed.
+ */
+export const CREDIT_CARD_COLORS = [
+  { value: 0, label: "Graphite" },
+  { value: 1, label: "Violet" },
+  { value: 2, label: "Teal" },
+  { value: 3, label: "Sapphire" },
+  { value: 4, label: "Emerald" },
+  { value: 5, label: "Rose" },
+] as const;
+
+export type CreditCardColorValue = (typeof CREDIT_CARD_COLORS)[number]["value"];
+
+export function creditCardColorSlug(color: CreditCardColorValue): string {
+  return CREDIT_CARD_COLORS.find((option) => option.value === color)?.label.toLowerCase() ?? "graphite";
+}
+
 export interface CreditCard {
   id: string;
   brand: string | null;
@@ -37,6 +57,7 @@ export interface CreditCard {
   statementClosingDay: number;
   paymentDueDay: number;
   settlementAccountId: string | null;
+  color: CreditCardColorValue;
   ownerUserIds: string[];
   isActive: boolean;
   createdAt: string;
@@ -49,6 +70,7 @@ export interface CreditCardRequest {
   paymentDueDay: number;
   brand?: string;
   settlementAccountId?: string | null;
+  color?: CreditCardColorValue;
 }
 
 /**

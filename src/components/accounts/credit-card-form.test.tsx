@@ -30,6 +30,7 @@ function card(overrides: Partial<CreditCard> = {}): CreditCard {
     statementClosingDay: 10,
     paymentDueDay: 20,
     settlementAccountId: null,
+    color: 0,
     ownerUserIds: ["user-1"],
     isActive: true,
     createdAt: "2026-10-25T12:00:00Z",
@@ -95,6 +96,7 @@ describe("CreditCardForm", () => {
       paymentDueDay: 20,
       brand: "Visa",
       settlementAccountId: null,
+      color: 0,
     });
   });
 
@@ -280,7 +282,98 @@ describe("CreditCardForm", () => {
       paymentDueDay: 20,
       brand: "Visa",
       settlementAccountId: null,
+      color: 0,
     });
+  });
+
+  it("defaults Card color to Graphite and reflects it in the preview gradient", async () => {
+    render(<CreditCardForm />);
+
+    await screen.findByText("Main Checking");
+    const graphiteSwatch = screen.getByRole("radio", { name: "Graphite" });
+    expect(graphiteSwatch).toHaveAttribute("aria-checked", "true");
+
+    const preview = screen.getByTestId("credit-card-visual");
+    expect(preview.style.backgroundImage).toBe("var(--gradient-credit-card-graphite)");
+  });
+
+  it("selects a different color and updates the live preview gradient", async () => {
+    const user = userEvent.setup();
+
+    render(<CreditCardForm />);
+    await screen.findByText("Main Checking");
+
+    await user.click(screen.getByRole("radio", { name: "Violet" }));
+
+    expect(screen.getByRole("radio", { name: "Violet" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Graphite" })).toHaveAttribute("aria-checked", "false");
+    const preview = screen.getByTestId("credit-card-visual");
+    expect(preview.style.backgroundImage).toBe("var(--gradient-credit-card-violet)");
+  });
+
+  it("submits the selected color", async () => {
+    createMock.mockResolvedValueOnce(card());
+    const user = userEvent.setup();
+
+    render(<CreditCardForm />);
+    await screen.findByText("Main Checking");
+
+    await user.click(screen.getByRole("radio", { name: "Rose" }));
+    await fillValidCard(user);
+    await user.click(screen.getByRole("button", { name: /create credit card/i }));
+
+    await waitFor(() => {
+      expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ color: 5 }));
+    });
+  });
+
+  it("pre-selects the card's saved color when editing", async () => {
+    render(<CreditCardForm card={card({ color: 2 })} />);
+    await screen.findByText("Main Checking");
+
+    expect(screen.getByRole("radio", { name: "Teal" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("only the selected color swatch is tabbable, others are removed from tab order", async () => {
+    render(<CreditCardForm />);
+    await screen.findByText("Main Checking");
+
+    expect(screen.getByRole("radio", { name: "Graphite" })).toHaveAttribute("tabIndex", "0");
+    expect(screen.getByRole("radio", { name: "Violet" })).toHaveAttribute("tabIndex", "-1");
+    expect(screen.getByRole("radio", { name: "Teal" })).toHaveAttribute("tabIndex", "-1");
+  });
+
+  it("moves color selection with arrow keys and keeps roving tabindex in sync", async () => {
+    const user = userEvent.setup();
+
+    render(<CreditCardForm />);
+    await screen.findByText("Main Checking");
+
+    screen.getByRole("radio", { name: "Graphite" }).focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(screen.getByRole("radio", { name: "Violet" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Violet" })).toHaveAttribute("tabIndex", "0");
+    expect(screen.getByRole("radio", { name: "Violet" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Graphite" })).toHaveAttribute("tabIndex", "-1");
+
+    await user.keyboard("{ArrowLeft}");
+
+    expect(screen.getByRole("radio", { name: "Graphite" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Graphite" })).toHaveFocus();
+  });
+
+  it("wraps arrow-key navigation from the last swatch to the first", async () => {
+    const user = userEvent.setup();
+
+    render(<CreditCardForm card={card({ color: 5 })} />);
+    await screen.findByText("Main Checking");
+
+    screen.getByRole("radio", { name: "Rose" }).focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(screen.getByRole("radio", { name: "Graphite" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Graphite" })).toHaveFocus();
   });
 
   it('opens in "No settlement account" when editing a card whose settlement account is archived', async () => {
