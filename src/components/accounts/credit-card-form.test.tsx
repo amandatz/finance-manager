@@ -107,6 +107,21 @@ describe("CreditCardForm", () => {
       expect(screen.getByRole("button", { name: /create credit card/i })).not.toBeDisabled();
     });
 
+    it("marks the fields region aria-live only on the first reveal, not on later type switches", async () => {
+      const user = userEvent.setup();
+      render(<CreditCardForm />);
+      await waitForAccountsLoaded();
+
+      await selectCardType(user, "Credit");
+      expect(screen.getByTestId("card-type-fields")).toHaveAttribute("aria-live", "polite");
+
+      await selectCardType(user, "Debit");
+      expect(screen.getByTestId("card-type-fields")).not.toHaveAttribute("aria-live");
+
+      await selectCardType(user, "Prepaid");
+      expect(screen.getByTestId("card-type-fields")).not.toHaveAttribute("aria-live");
+    });
+
     it("reveals only Debited account (required) for Debit, hiding billing fields", async () => {
       const user = userEvent.setup();
       render(<CreditCardForm />);

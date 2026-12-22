@@ -139,7 +139,8 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
   const [showFields, setShowFields] = useState(isEditing);
   // Only the very first reveal ("no fields" -> "fields for this type") is
   // announced via aria-live — subsequent type switches are already
-  // perceivable via sequential Tab navigation (design §12.6).
+  // perceivable via sequential Tab navigation, so the flag is cleared again
+  // on every later switch instead of staying permanently "live".
   const [announceReveal, setAnnounceReveal] = useState(false);
   const [color, setColor] = useState<CreditCardColorValue>(card?.color ?? DEFAULT_COLOR);
   const [brand, setBrand] = useState(card?.brand ?? "");
@@ -178,7 +179,7 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
 
   function handleCardTypeChange(nextType: CardTypeValue) {
     setCardType(nextType);
-    if (!showFields) setAnnounceReveal(true);
+    setAnnounceReveal(!showFields);
     setShowFields(true);
 
     // Fields that no longer apply to the new type are cleared from state, not
@@ -319,7 +320,11 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
       ) : (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium" id="card-type-label">
-            Card type<span className="text-destructive"> *</span>
+            Card type
+            <span className="text-destructive" aria-hidden="true">
+              {" "}
+              *
+            </span>
           </span>
           <ToggleGroup
             aria-label="Card type"
@@ -337,7 +342,11 @@ export function CreditCardForm({ card }: { card?: CreditCard }) {
       )}
 
       {showFields && cardType !== null && (
-        <div className="flex flex-col gap-4" aria-live={announceReveal ? "polite" : undefined}>
+        <div
+          className="flex flex-col gap-4"
+          data-testid="card-type-fields"
+          aria-live={announceReveal ? "polite" : undefined}
+        >
           <CreditCardVisual
             brand={brand.trim() ? brand : null}
             creditLimit={previewLimit}
