@@ -14,7 +14,7 @@ export function AccountsTabs({ active }: { active: "accounts" | "cards" }) {
     <Tabs value={active} onValueChange={handleChange}>
       <TabsList>
         <TabsTrigger value="accounts">Accounts</TabsTrigger>
-        <TabsTrigger value="cards">Credit cards</TabsTrigger>
+        <TabsTrigger value="cards">Cards</TabsTrigger>
       </TabsList>
     </Tabs>
   );
